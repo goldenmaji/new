@@ -61,10 +61,9 @@ export async function bookVisit(_: State, f: FormData): Promise<State> {
   const p = await need();
   const starts_at = fromNC(s(f, 'starts_at'));
   if (!starts_at || +new Date(starts_at) < Date.now()) return { error: 'Please choose a date and time in the future.' };
-  const staff = can(p, 'staff') && s(f, 'customer_id');
-  const { error } = await (await sb()).from('visits').insert({ customer_id: staff || p.id, kind: s(f, 'kind', 40), starts_at, status: staff ? 'confirmed' : 'requested', note: s(f, 'note', 1000) });
+    const { error } = await (await sb()).from('visits').insert({ customer_id: p.id, kind: s(f, 'kind', 40), starts_at, status: 'requested', note: s(f, 'note', 1000) });
   revalidatePath('/portal', 'layout'); revalidatePath('/admin', 'layout');
-  return bad(error) || { ok: staff ? 'Visit booked.' : 'Request sent. We will confirm the time with you.' };
+  return bad(error) || { ok: 'Request sent. We will confirm the time with you.' };
 }
 export async function cancelVisit(f: FormData) { await need(); await (await sb()).rpc('cancel_visit', { p_id: s(f, 'id') }); revalidatePath('/portal', 'layout'); }
 export async function cancelRequest(f: FormData) { await need(); await (await sb()).rpc('cancel_request', { p_id: s(f, 'id') }); revalidatePath('/portal', 'layout'); }
@@ -80,12 +79,6 @@ export async function sendMessage(_: State, f: FormData): Promise<State> {
 }
 
 /* ---- Staff ---- */
-export async function setRequestStatus(_: State, f: FormData): Promise<State> {
-  await need('staff');
-  const { error } = await (await sb()).from('care_requests').update({ status: s(f, 'status'), updated_at: new Date().toISOString() }).eq('id', s(f, 'id'));
-  revalidatePath('/admin', 'layout');
-  return bad(error) || { ok: 'Status updated.' };
-}
 export async function addNote(_: State, f: FormData): Promise<State> {
   const p = await need('staff');
   const body = s(f, 'body');
@@ -93,11 +86,6 @@ export async function addNote(_: State, f: FormData): Promise<State> {
   const { error } = await (await sb()).from('request_notes').insert({ request_id: s(f, 'id'), author_id: p.id, body });
   revalidatePath('/admin', 'layout');
   return bad(error) || { ok: 'Note added.' };
-}
-export async function setVisitStatus(f: FormData) {
-  await need('staff');
-  await (await sb()).from('visits').update({ status: s(f, 'status') }).eq('id', s(f, 'id'));
-  revalidatePath('/admin', 'layout');
 }
 
 /* ---- Website content (admin) ---- */
@@ -107,7 +95,7 @@ export async function savePage(_: State, f: FormData): Promise<State> {
   const isNew = s(f, 'new') === '1';
   const slug = (s(f, 'slug', 120) || s(f, 'title', 120)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!slug || !s(f, 'title')) return { error: 'Please add a title.' };
-  if (/^(admin|portal|login|signup|auth|blogs|our-services|contact-us|areas-we-serve|forgot-password|reset-password|media|brand)$/.test(slug)) return { error: 'That address is used by the site. Choose another.' };
+  if (/^(admin|portal|login|signup|auth|blogs|our-services|contact-us|areas-we-serve|forgot-password|reset-password|media|brand|careers|refer|file)$/.test(slug)) return { error: 'That address is used by the site. Choose another.' };
   let image = s(f, 'image', 400) || null;
   if (image && !/^(\/|https:\/\/obscyprtnbvlzmafedjt\.supabase\.co\/)/.test(image)) return { error: 'Please upload the photo instead of linking to another site.' };
   const file = f.get('file');

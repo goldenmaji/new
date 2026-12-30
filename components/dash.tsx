@@ -5,13 +5,13 @@ import { signOut } from '@/app/actions';
 import { NAME } from '@/lib/config';
 import { day, nice } from '@/lib/format';
 import type { Profile } from '@/lib/types';
-import { SideNav, ThemeButton, type Item } from './dash-client';
+import { Side, SideNav, ThemeButton, type Item } from './dash-client';
 
 export function Shell({ items, promo, children }: { items: Item[]; promo: React.ReactNode; children: React.ReactNode }) {
   return (<div className="dash" suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.theme==='dark')document.currentScript.parentElement.classList.add('dark')}catch(e){}" }} />
-    <nav className="sb" aria-label="Dashboard"><Link href="/" className="logo"><Image src="/brand/logo.webp" alt={NAME + ' website'} width={834} height={307} priority /></Link><SideNav items={items} />
-      <form action={signOut}><button className="i"><LogOut size={19} />Sign out</button></form><div className="promo">{promo}</div></nav>
+    <Side><Link href="/" className="logo"><Image src="/brand/logo.webp" alt={NAME + ' website'} width={834} height={307} priority /></Link><SideNav items={items} />
+      <form action={signOut}><button className="i"><LogOut size={19} />Sign out</button></form><div className="promo">{promo}</div></Side>
     <main>{children}</main></div>);
 }
 export function Top({ title, sub, p, alerts = 0, search }: { title: string; sub?: string; p: Profile; alerts?: number; search?: { action: string; q?: string; label: string } }) {
@@ -22,7 +22,7 @@ export function Top({ title, sub, p, alerts = 0, search }: { title: string; sub?
     <ThemeButton /><Link className="rb" href={base + '/messages'} aria-label={alerts ? `${alerts} unread messages` : 'Messages'}><Bell size={20} />{alerts > 0 && <i />}</Link>
     <Link className="pill" href={base === '/admin' ? '/admin/settings#profile' : '/portal/profile'}><span className="av">{name[0].toUpperCase()}</span><span>{name}<small>{nice(p.role)}</small></span></Link></header>);
 }
-const tone: Record<string, string> = { new: 'w', requested: 'w', assessment: 'w', closed: 'x', cancelled: 'x', completed: 'x' };
+const tone: Record<string, string> = { new: 'w', requested: 'w', assessment: 'w', closed: 'x', cancelled: 'x', completed: 'x', missed: 'r', open: 'w', draft: 'x', void: 'x', waitlist: 'w', discharged: 'x', 'on leave': 'w', 'on hold': 'w', 'to do': 'w', doing: 'w', 'part paid': 'w', sent: 'w', 'not selected': 'x', left: 'x', stopped: 'x', replaced: 'x', denied: 'r', ended: 'x', inactive: 'x', retired: 'x', 'in repair': 'w', 'under review': 'w', 'out of use': 'x', 'looking into it': 'w' };
 export const Tag = ({ s }: { s: string }) => <span className={'tag ' + (tone[s] || '')}>{nice(s)}</span>;
 export const Empty = ({ children }: { children: React.ReactNode }) => <div className="empty">{children}</div>;
 export function Kpi({ icon, c = '', tag, label, value, href }: { icon: React.ReactNode; c?: string; tag?: string; label: string; value: React.ReactNode; href: string }) {
@@ -39,6 +39,6 @@ export function Bars({ data }: { data: { label: string; full: string; n: number 
       {i % every === 0 && <text x={L + i * w + w / 2} y={H - 6} textAnchor="middle">{d.label}</text>}</g>); })}
   </svg>);
 }
-export function Meter({ label, n, of }: { label: string; n: number; of: number }) {
-  return <div className="meter"><div><span>{label}</span><b>{n}</b></div><div className="tr"><i style={{ width: `${of ? (n / of) * 100 : 0}%` }} /></div></div>;
+export function Meter({ label, n, of, v = Number(n) }: { label: string; n: React.ReactNode; of: number; v?: number }) {
+  return <div className="meter"><div><span>{label}</span><b>{n}</b></div><div className="tr"><i style={{ width: `${of ? (v / of) * 100 : 0}%` }} /></div></div>;
 }

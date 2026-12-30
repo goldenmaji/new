@@ -1,0 +1,11 @@
+import { Empty, Tag, Top } from '@/components/dash';
+import { day, when } from '@/lib/format';
+import { need, sb } from '@/lib/server';
+type R = { id: string; name: string; status: string; home: string | null; room: string | null; admitted_on: string | null };
+export default async function Page() {
+  const p = await need(), c = await sb(), people = ((await c.rpc('my_residents')).data || []) as R[], ids = people.map((r) => r.id);
+  const [n, a] = ids.length ? await Promise.all([c.from('daily_notes').select('id,resident_id,noted_at,category,body').in('resident_id', ids).eq('share', true).order('noted_at', { ascending: false }).limit(50), c.from('appointments').select('id,resident_id,kind,provider,starts_at,status').in('resident_id', ids).eq('share', true).gte('starts_at', new Date().toISOString()).order('starts_at').limit(20)]) : [{ data: [] }, { data: [] }];
+  const who = (id: string) => (people.length > 1 ? people.find((r) => r.id === id)?.name + ', ' : '');
+  return <><Top title="Care updates" p={p} />{!people.length ? <section className="p"><Empty>When your loved one moves in, our team links them to your account. Updates will then show here.</Empty></section> : <><div className="cols eq">{people.map((r) => <section className="p" key={r.id}><div className="p-h"><h2>{r.name}</h2><Tag s={r.status} /></div><dl className="dl"><dt>Home</dt><dd>{r.home || 'Not set yet'}</dd><dt>Room</dt><dd>{r.room || 'Not set yet'}</dd><dt>Moved in</dt><dd>{r.admitted_on ? day(r.admitted_on + 'T12:00Z') : 'Not yet'}</dd></dl></section>)}</div>
+    <div className="cols"><section className="p"><div className="p-h"><h2>Updates from the team</h2></div>{n.data?.length ? <div className="tw"><table className="t"><tbody>{n.data.map((x) => <tr key={x.id}><td style={{ whiteSpace: 'pre-wrap' }}>{x.body}<small>{who(x.resident_id)}{x.category}, {when(x.noted_at)}</small></td></tr>)}</tbody></table></div> : <Empty>No updates shared yet.</Empty>}</section><section className="p"><div className="p-h"><h2>Coming up</h2></div>{a.data?.length ? <div className="tw"><table className="t"><tbody>{a.data.map((x) => <tr key={x.id}><td>{x.kind}<small>{who(x.resident_id)}{when(x.starts_at)}</small></td></tr>)}</tbody></table></div> : <Empty>Nothing scheduled.</Empty>}</section></div></>}</>;
+}

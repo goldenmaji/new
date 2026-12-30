@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useEffect, useRef } from 'react';
 import type { State } from '@/app/actions';
-export function Form({ action, children, button, className = 'f', reset, btn = 'btn', confirm }: { action: (s: State, f: FormData) => Promise<State>; children: React.ReactNode; button: string; className?: string; reset?: boolean; btn?: string; confirm?: string }) {
+export function Form({ action, children, button, className = 'f', reset, btn = 'btn', confirm, locked }: { action: (s: State, f: FormData) => Promise<State>; children: React.ReactNode; button: string; className?: string; reset?: boolean; btn?: string; confirm?: string; locked?: boolean }) {
   const [state, run, busy] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state?.ok && reset) ref.current?.reset(); }, [state, reset]);
@@ -11,7 +11,7 @@ export function Form({ action, children, button, className = 'f', reset, btn = '
       onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}>
       {children}
       <div aria-live="polite">{state?.error && <p className="msg er">{state.error}</p>}{state?.ok && <p className="msg ok">{state.ok}</p>}</div>
-      <button className={btn} disabled={busy}>{busy ? 'Please wait' : button}</button>
+      {!locked && <button className={btn} disabled={busy}>{busy ? 'Please wait' : button}</button>}
     </form>
   );
 }

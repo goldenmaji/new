@@ -27,7 +27,7 @@ export async function Footer() {
       <div className="g">
         <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}><Image src="/brand/logo-white.webp" alt="Golden Care NC LLC" width={649} height={239} style={{ width: 170 }} /><p>Compassionate Care. Meaningful Lives. Brighter Futures.</p></div>
         <div><h2>Services</h2><ul>{services.slice(0, 7).map((x) => <li key={x.slug}><Link href={'/' + x.slug}>{x.title}</Link></li>)}<li><Link href="/our-services">All services</Link></li></ul></div>
-        <div><h2>Company</h2><ul>{links.slice(1).map(([h, t]) => <li key={h}><Link href={h}>{t}</Link></li>)}<li><Link href="/login" prefetch={false}>Family sign in</Link></li></ul></div>
+        <div><h2>Company</h2><ul>{links.slice(1).map(([h, t]) => <li key={h}><Link href={h}>{t}</Link></li>)}<li><Link href="/careers">Careers</Link></li><li><Link href="/refer">Refer someone</Link></li><li><Link href="/login" prefetch={false}>Family sign in</Link></li></ul></div>
         <div><h2>Contact</h2><ContactLines s={s} /></div>
       </div>
       <div className="end"><span>© {new Date().getFullYear()} Golden Care NC LLC</span><span className="row"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-conditions">Terms &amp; Conditions</Link></span></div>
