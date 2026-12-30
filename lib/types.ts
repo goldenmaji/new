@@ -1,0 +1,9 @@
+export type Role = 'customer' | 'staff' | 'admin' | 'super_admin';
+export type Profile = { id: string; email: string; full_name: string; phone: string; zip: string; role: Role; created_at: string };
+export type Kind = 'page' | 'service' | 'location' | 'post';
+export type Page = { slug: string; kind: Kind; title: string; meta_title: string; meta_description: string; excerpt: string; html: string; image: string | null; published: boolean; sort: number; published_at: string; updated_at: string };
+export type Settings = { phone: string; phone2: string; phone3: string; email: string; address: string; hours: string; announcement: string };
+export type Req = { id: string; user_id: string | null; name: string; email: string; phone: string; zip: string; service: string; message: string; status: string; created_at: string };
+export type Visit = { id: string; customer_id: string; kind: string; starts_at: string; status: string; note: string; created_at: string; profiles?: { full_name: string; email: string; phone: string } | null };
+export type Msg = { id: string; customer_id: string; from_staff: boolean; body: string; read_at: string | null; created_at: string };
+export type Quote = { id: string; name: string; relation: string; quote: string; published: boolean };
