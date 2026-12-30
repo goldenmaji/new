@@ -45,8 +45,7 @@ export async function Footer() {
       </div>
       <div className="ft-e"><span>© {new Date().getFullYear()} Golden Care NC LLC</span>{SOCIAL.length > 0 && <span className="row">{SOCIAL.map(([t, u]) => <a key={t} href={u} target="_blank" rel="noreferrer">{t}</a>)}</span>}<span className="row"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-conditions">Terms &amp; Conditions</Link></span></div>
     </div></footer>
-    <Fab tel={tel(s.phone)} phone={s.phone.replace('+1 ', '')} />
-    <div className="callbar"><a className="btn soft" href={tel(s.phone)}><Phone size={18} />Call</a><Link className="btn" href="/contact-us">Request care</Link></div></>);
+    <Fab tel={tel(s.phone)} phone={s.phone.replace('+1 ', '')} /></>);
 }
 export function ContactLines({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
   return (<ul className="lines">
