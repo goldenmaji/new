@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Clock, Mail, MapPin, Navigation, Phone, UserRound } from 'lucide-react';
+import { ArrowRight, Clock, Mail, MapPin, Navigation, Phone } from 'lucide-react';
 import { byKind, getCards, getSettings, type Card } from '@/lib/data';
 import { day, tel } from '@/lib/format';
 import { areaGroups, serviceGroups } from '@/lib/menu';
 import { directions, MAP_LINK, SOCIAL } from '@/lib/office';
 import { places } from '@/lib/places';
 import { StreetView } from './office';
+import { Account, AccountLink } from './account';
 import { Fab } from './fab';
 import { Mega, type MenuItem } from './mega';
 import { RequestForm } from './request-form';
@@ -26,12 +27,12 @@ export async function Header() {
     <header className="hd"><div className="hd-in">
       <Link href="/" className="logo" aria-label="Golden Care NC LLC home"><Image src="/brand/logo.webp" alt="Golden Care NC LLC" width={834} height={307} priority sizes="170px" /></Link>
       <Mega items={items} phone={s.phone} tel={tel(s.phone)} />
-      <div className="hd-act"><Link className="in" href="/login" prefetch={false}><UserRound size={18} />Sign in</Link><a className="btn" href={tel(s.phone)}><Phone size={18} />{s.phone.replace('+1 ', '')}</a></div>
+      <div className="hd-act"><Account /><a className="btn" href={tel(s.phone)}><Phone size={18} />{s.phone.replace('+1 ', '')}</a></div>
     </div></header></>);
 }
 export async function Footer() {
   const [s, services, areas] = await Promise.all([getSettings(), byKind('service'), byKind('location')]);
-  const Col = ({ title, items, all }: { title: string; items: [string, string][]; all?: [string, string] }) => <nav aria-label={title}><h2>{title}</h2><ul>{items.map(([h, t]) => <li key={h}><Link href={h} prefetch={false}>{t}</Link></li>)}{all && <li><Link className="all" href={all[0]}>{all[1]}<ArrowRight size={16} /></Link></li>}</ul></nav>;
+  const Col = ({ title, items, all }: { title: string; items: [string, string][]; all?: [string, string] }) => <nav aria-label={title}><h2>{title}</h2><ul>{items.map(([h, t]) => <li key={h}>{h === '/login' ? <AccountLink /> : <Link href={h} prefetch={false}>{t}</Link>}</li>)}{all && <li><Link className="all" href={all[0]}>{all[1]}<ArrowRight size={16} /></Link></li>}</ul></nav>;
   return (<>
     <footer className="ft"><div className="ft-in">
       <section className="ft-v" aria-label="Our office"><div><h2>Come and see us in Garner</h2><p>Meet the team, ask questions and talk through the next steps.</p><ContactLines s={s} />
