@@ -1,4 +1,4 @@
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/urbanist';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { NAME, SITE } from '@/lib/config';

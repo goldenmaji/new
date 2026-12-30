@@ -2,7 +2,7 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { fromNC } from '@/lib/format';
-import { bulkStatuses, MODS, type Mod } from '@/lib/modules';
+import { bulkStatuses, MODS, PUBLIC, type Mod } from '@/lib/modules';
 import { errorText } from '@/lib/records';
 import { can, need, sb } from '@/lib/server';
 import type { State } from './actions';
@@ -18,17 +18,19 @@ export async function saveRecord(_: State, fd: FormData): Promise<State> {
   const m = await mod(fd), c = await sb(), id = str(fd, '_id');
   if (id && !UUID.test(id)) return { error: 'Record not found.' };
   if (!id && m.key === 'customers') return { error: 'Customers create their own account.' };
-  const row: Record<string, unknown> = {}; const uploads: { k: string; path: string; file: File }[] = [];
+  const row: Record<string, unknown> = {}; const uploads: { k: string; path: string; file: File; bucket: string }[] = [];
   for (const f of m.fields) {
     const v = str(fd, f.k);
     if (f.t === 'bool') { row[f.k] = fd.get(f.k) === 'on'; continue; }
-    if (f.t === 'file') {
+    if (f.t === 'file' || f.t === 'image') {
       const file = fd.get(f.k);
       if (file instanceof File && file.size) {
         const ext = TYPES[file.type];
+        if (f.t === 'image' && (!['jpg', 'png', 'webp'].includes(ext) || file.size > 5e6)) return { error: 'Photos must be JPG, PNG or WebP and under 5 MB.' };
         if (!ext || file.size > 10485760) return { error: 'Files must be PDF, Word or a photo, and under 10 MB.' };
-        const path = `${m.phi ? 'phi' : 'office'}/${m.key}/${crypto.randomUUID()}.${ext}`;
-        uploads.push({ k: f.k, path, file }); row[f.k] = path;
+        const path = f.t === 'image' ? `${m.key}-${crypto.randomUUID()}.${ext}` : `${m.phi ? 'phi' : 'office'}/${m.key}/${crypto.randomUUID()}.${ext}`;
+        const bucket = f.t === 'image' ? 'media' : 'files';
+        uploads.push({ k: f.k, path, file, bucket }); row[f.k] = f.t === 'image' ? c.storage.from('media').getPublicUrl(path).data.publicUrl : path;
       }
       continue;
     }
@@ -40,12 +42,14 @@ export async function saveRecord(_: State, fd: FormData): Promise<State> {
     if (f.t === 'datetime') { const d = v ? fromNC(v) : null; if (v && !d) return { error: `${f.label} is not a valid time.` }; row[f.k] = d; continue; }
     row[f.k] = v;
   }
+  if (m.key === 'slides' && !/^\/([^/\\]|$)/.test(String(row.link || ''))) return { error: 'The button link must be a page on this site, starting with /.' };
   if (m.key === 'care-plans' && !row.review_on && row.starts_on) { const d = new Date(row.starts_on + 'T12:00Z'); d.setUTCFullYear(d.getUTCFullYear() + 1); row.review_on = d.toISOString().slice(0, 10); }
   if (m.key === 'med-record' && ['refused', 'missed', 'held'].includes(String(row.result))) row.given_at = null;
-  for (const u of uploads) { const { error } = await c.storage.from('files').upload(u.path, u.file, { contentType: u.file.type }); if (error) return { error: 'The file did not upload. Resident files need resident records to be turned on.' }; }
+  for (const u of uploads) { const { error } = await c.storage.from(u.bucket).upload(u.path, u.file, { contentType: u.file.type }); if (error) return { error: 'The file did not upload. Resident files need resident records to be turned on.' }; }
   const { data, error } = id ? await c.from(m.table).update(row).eq('id', id).select('id') : await c.from(m.table).insert(row).select('id');
-  if (error || !data?.length) { if (uploads.length) await c.storage.from('files').remove(uploads.map((u) => u.path)); return { error: error ? errorText(error) : 'You do not have permission for this, or resident records are still locked.' }; }
+  if (error || !data?.length) { for (const u of uploads) if (u.bucket === 'files') await c.storage.from('files').remove([u.path]); return { error: error ? errorText(error) : 'You do not have permission for this, or resident records are still locked.' }; }
   revalidatePath('/admin', 'layout'); revalidatePath('/portal', 'layout');
+  if (PUBLIC.includes(m.table)) { updateTag('content'); revalidatePath('/', 'layout'); }
   if (!id) redirect(str(fd, '_again') ? `/admin/m/${m.key}/new?added=1` : `/admin/m/${m.key}?done=added`);
   return { ok: 'Saved.' };
 }
@@ -71,6 +75,7 @@ export async function bulk(_: State, fd: FormData): Promise<State> {
     n = data?.length || 0;
   } else return { error: 'Choose an action.' };
   revalidatePath('/admin', 'layout'); revalidatePath('/portal', 'layout');
+  if (PUBLIC.includes(m.table)) { updateTag('content'); revalidatePath('/', 'layout'); }
   if (fd.get('_back')) redirect(`/admin/m/${m.key}?done=deleted`);
   return n ? { ok: `${n} ${n === 1 ? 'record' : 'records'} ${what === 'delete' ? 'deleted' : 'updated'}.` } : { error: 'Nothing changed. You may not have permission, or resident records are locked.' };
 }
@@ -107,4 +112,13 @@ export async function refer(_: State, fd: FormData): Promise<State> {
   if (str(fd, 'company')) return thanks; if (!fd.get('consent')) return { error: 'Please tick the box so we can contact you.' };
   const { error } = await (await sb()).rpc('submit_referral', { p_name: str(fd, 'name'), p_email: str(fd, 'email'), p_phone: str(fd, 'phone'), p_organization: str(fd, 'organization'), p_service: str(fd, 'service'), p_message: str(fd, 'message', 3000) });
   return error ? { error: error.code === 'P0001' ? error.message : 'Sorry, that did not send. Please call us instead.' } : thanks;
+}
+export async function review(_: State, fd: FormData): Promise<State> {
+  await need(); if (!fd.get('ok')) return { error: 'Please tick the box so we may share it.' };
+  const { error } = await (await sb()).rpc('submit_review', { p_relation: str(fd, 'relation', 120), p_quote: str(fd, 'quote', 1500) });
+  revalidatePath('/admin', 'layout'); return error ? { error: errorText(error) } : { ok: 'Thank you. Our team will read your review before it goes on the website.' };
+}
+export async function timeOff(_: State, fd: FormData): Promise<State> {
+  await need('staff'); const { error } = await (await sb()).rpc('request_time_off', { p_kind: str(fd, 'kind'), p_from: str(fd, 'from') || null, p_to: str(fd, 'to') || null, p_reason: str(fd, 'reason', 500) });
+  revalidatePath('/admin', 'layout'); return error ? { error: errorText(error) } : { ok: 'Request sent.' };
 }

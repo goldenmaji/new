@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BedDouble, CalendarDays, Inbox, Users } from 'lucide-react';
 import { Bars, Empty, Kpi, Meter, Tag, Top } from '@/components/dash';
+import { Notices } from '@/components/notices';
 import { TZ } from '@/lib/config';
 import { day, when } from '@/lib/format';
 import { attention } from '@/lib/attention';
@@ -31,6 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const n = fresh.count || 0;
   return <><Top title="Dashboard" p={p} alerts={unread.count || 0} search={{ action: '/admin/m/requests', label: 'Search requests' }} />
     <div className="ban"><div><span>Golden Care NC LLC</span><h2>{n ? `${n} care ${n === 1 ? 'request is' : 'requests are'} waiting for a first call` : 'You are up to date on care requests'}</h2><Link className="btn white small" href="/admin/m/requests">{n ? 'Reply now' : 'View requests'}</Link></div>{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/media/golden-care-nc5.webp" alt="" /></div>
+    <Notices who={['Staff', 'Everyone']} />
     <div className="kpis"><Kpi icon={<Inbox size={21} />} c="g" tag={`Last ${days} days`} label="Care requests" value={rows.length} href="/admin/m/requests" /><Kpi icon={<Users size={21} />} c="m" label="Customer accounts" value={cust.count || 0} href="/admin/m/customers" /><Kpi icon={<CalendarDays size={21} />} c="d" label="Upcoming visits" value={visits.length} href="/admin/m/visits" /><Kpi icon={<BedDouble size={21} />} tag={`${(beds.count || 0) - (full.count || 0)} free`} label="Beds filled" value={`${full.count || 0} of ${beds.count || 0}`} href="/admin/m/beds" /></div>
     <div className="cols"><section className="p"><div className="p-h"><h2>Needs attention</h2>{alerts.length > 0 && <span className="tag w">{alerts.length}</span>}</div>{alerts.length ? <div className="alerts" style={{ maxHeight: 340, overflow: 'auto' }}>{alerts.map((a, i) => <Link key={i} href={a.href}><span>{a.text}</span><span className={'tag ' + (a.late ? 'r' : 'w')}>{a.tag}</span></Link>)}</div> : <Empty>Nothing is due. Expiring licenses, training, drills, plans and reports will show here.</Empty>}</section>
       <section className="p"><div className="p-h"><h2>On shift and up next</h2><Link className="btn soft small" href="/admin/schedule">Schedule</Link></div>{today.data?.length ? <div className="alerts">{today.data.map((x) => { const h = x.homes as unknown as { name: string } | null, w = x.staff_members as unknown as { first_name: string; last_name: string } | null; return <Link key={x.id} href={'/admin/m/shifts/' + x.id}><span>{w ? `${w.first_name} ${w.last_name}` : 'Open shift'}<small className="muted" style={{ display: 'block' }}>{h?.name}, {when(x.starts_at)}</small></span>{!w ? <span className="tag r">Open</span> : <Tag s={x.status} />}</Link>; })}</div> : <Empty>No shifts in the next 12 hours.{can(p, 'admin') && <Link className="btn small" href="/admin/m/shifts/new">Add shift</Link>}</Empty>}</section></div>

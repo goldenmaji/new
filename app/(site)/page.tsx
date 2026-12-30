@@ -2,28 +2,23 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Check, HeartHandshake, House, Pill, Users } from 'lucide-react';
+import { Finder } from '@/components/finder';
+import { Hero } from '@/components/hero';
 import { Ask, CardGrid } from '@/components/site';
-import { byKind, getQuotes, getSettings } from '@/lib/data';
+import { byKind, getFaqs, getQuotes, getSettings, getSlides } from '@/lib/data';
 import { place, tel } from '@/lib/format';
-import { FAQ } from '@/lib/faq';
 import { NAME, SITE } from '@/lib/config';
 export const metadata: Metadata = { title: { absolute: 'Group Home Services in North Carolina | Golden Care NC' }, description: 'Golden Care NC LLC provides group home services in North Carolina for people with disabilities and mental health support needs, with 24-hour supervision.', alternates: { canonical: '/' } };
 const facts = [[House, '', '24-hour supervision', 'Someone is here day and night, every day.'], [Users, 'g', 'IDD and mental health', 'Support for developmental and mental health needs.'], [Pill, 'd', 'Medication support', 'Reminders, records and refill coordination.'], [HeartHandshake, 'm', 'Personal support plans', 'Built around goals, habits and preferences.']] as const;
 export default async function Home() {
-  const [s, services, areas, posts, quotes] = await Promise.all([getSettings(), byKind('service'), byKind('location'), byKind('post'), getQuotes()]);
+  const [s, services, areas, posts, quotes, slides, FAQ] = await Promise.all([getSettings(), byKind('service'), byKind('location'), byKind('post'), getQuotes(), getSlides(), getFaqs()]);
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'LocalBusiness', '@id': SITE + '/#business', name: NAME, url: SITE, logo: SITE + '/brand/icon.png', image: SITE + '/media/group-home-services-in-north-carolina.webp', telephone: s.phone, email: s.email, address: { '@type': 'PostalAddress', streetAddress: '837 Oakwater Drive', addressLocality: 'Garner', addressRegion: 'NC', postalCode: '27529', addressCountry: 'US' }, areaServed: 'North Carolina' },
     { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-    <section className="hero">
-      <div className="hero-t">
-        <h1>Group home services in North Carolina</h1>
-        <p>A safe, structured home for people with intellectual and developmental disabilities, mental health support needs and daily living challenges.</p>
-        <div className="row"><Link className="btn white" href="#request">Schedule a care assessment</Link><a className="btn line" href={tel(s.phone)}>Call {s.phone.replace('+1 ', '')}</a></div>
-      </div>
-      <div className="hero-i"><Image src="/media/golden-care-nc.webp" alt="Two women smiling and hugging in a bright activity room" fill priority sizes="(max-width:760px) 95vw, 800px" /></div>
-    </section>
+    <Hero slides={slides} phone={s.phone.replace('+1 ', '')} tel={tel(s.phone)} />
+    <Finder services={services.map(({ slug, title }) => ({ slug, title }))} areas={areas.map((a) => ({ slug: a.slug, place: place(a.slug) })).filter((a) => a.place && !a.place.includes('&'))} />
     <div className="facts">{facts.map(([I, c, t, d]) => <div className="fact" key={t}><span className={'ico ' + c}><I size={22} /></span><h2>{t}</h2><p>{d}</p></div>)}</div>
 
     <section className="s about">
@@ -46,7 +41,7 @@ export default async function Home() {
     <section className="s"><div className="head"><h2>Where we serve</h2><Link className="btn soft" href="/areas-we-serve">All areas and services</Link></div>
       <div className="areas">{areas.filter((a) => a.slug.startsWith('group-home-services-in')).map((a) => <Link key={a.slug} href={'/' + a.slug}>{place(a.slug)}</Link>)}</div></section>
 
-    <section className="s faq"><div><h2 className="big">Questions families ask</h2></div><div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+    <section className="s faq" id="questions"><div><h2 className="big">Questions families ask</h2><p className="muted" style={{ margin: "16px 0 22px" }}>If yours is not here, call us. We are glad to talk it through.</p><Link className="btn soft" href="/contact-us">Ask a question</Link></div><div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <section className="s"><div className="head"><h2>Guides for families</h2><Link className="btn soft" href="/blogs">Read the blog</Link></div><CardGrid items={posts.slice(0, 3)} date /></section>
     <Ask />
   </>);

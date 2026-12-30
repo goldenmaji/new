@@ -10,6 +10,6 @@ export function RecordTable({ m, rows, maps, link, sort, asc, pick = true, hide 
     <tbody>{rows.map((r) => <tr key={r.id}>{pick && <td className="ck"><input type="checkbox" name="ids" value={r.id} aria-label={'Select ' + nameOf(m, r)} /></td>}
       <td><Link href={`/admin/m/${m.key}/${r.id}`}>{nameOf(m, r)}</Link>{m.key === 'customers' && <small>{String(r.email)}</small>}</td>
       {cols.map((f) => { const v = r[f.k], text = show(f, v, maps), late = m.expiry?.includes(f.k) && v ? (String(v) < t ? 'late' : String(v) <= s ? 'near' : '') : '';
-        return <td key={f.k}>{f.k === 'status' ? <Tag s={String(v)} /> : f.t === 'file' ? (v ? <a href={'/file?p=' + encodeURIComponent(String(v))} target="_blank">Open</a> : '') : f.t === 'area' ? text.slice(0, 80) : late ? <span className={'tag ' + (late === 'late' ? 'r' : 'w')}>{text}</span> : text}</td>; })}</tr>)}</tbody></table></div>);
+        return <td key={f.k}>{f.t === 'image' ? (v ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={String(v)} alt="" style={{ height: 40, width: 60, objectFit: 'cover', borderRadius: 8 }} /> : '') : f.k === 'status' ? <Tag s={String(v)} /> : f.t === 'file' ? (v ? <a href={'/file?p=' + encodeURIComponent(String(v))} target="_blank">Open</a> : '') : f.t === 'area' ? text.slice(0, 80) : late ? <span className={'tag ' + (late === 'late' ? 'r' : 'w')}>{text}</span> : text}</td>; })}</tr>)}</tbody></table></div>);
 }
 export const refName = (k: string) => Object.keys(REFS).includes(k);

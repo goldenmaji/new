@@ -58,6 +58,18 @@ create table public.complaints (received_on date not null default current_date, 
 create table public.partners (name text not null, kind text not null default 'Care manager', contact_name text not null default '', phone text not null default '', email text not null default '', last_contact_on date, next_contact_on date, status text not null default 'active', notes text not null default '');
 create table public.documents (title text not null, category text not null default 'Policy', home_id uuid, reviewed_on date, expires_on date, file text, notes text not null default '');
 
+-- Website content and staff tools
+create table public.hero_slides (title text not null, text text not null default '', image text, alt text not null default '', button text not null default 'Schedule a care assessment', link text not null default '/contact-us' check (link ~ '^/([^/]|$)'), sort int not null default 100, published boolean not null default true);
+create table public.faqs (question text not null, answer text not null, sort int not null default 100, published boolean not null default true);
+create table public.team_profiles (name text not null, role text not null default '', bio text not null default '', image text, sort int not null default 100, published boolean not null default false);
+create table public.jobs (title text not null, kind text not null default 'Full time', location text not null default 'Garner, NC', pay text not null default '', summary text not null default '', duties text not null default '', needs text not null default '', closes_on date, published boolean not null default false);
+create table public.announcements (title text not null, body text not null, audience text not null default 'Staff', starts_on date not null default current_date, ends_on date);
+create table public.activities (home_id uuid not null, title text not null, kind text not null default 'Activity', starts_at timestamptz not null, ends_at timestamptz, details text not null default '', share boolean not null default true);
+create table public.time_off (staff_id uuid not null, kind text not null default 'Vacation', starts_on date not null, ends_on date not null, reason text not null default '', status text not null default 'requested', check (ends_on >= starts_on));
+create table public.mileage (staff_id uuid not null, vehicle_id uuid, driven_on date not null default current_date, purpose text not null default '', miles numeric(8,1) not null check (miles > 0), notes text not null default '');
+create table public.visitors (home_id uuid not null, name text not null, reason text not null default 'Family visit', arrived_at timestamptz not null default now(), left_at timestamptz, notes text not null default '');
+create table public.vitals (resident_id uuid not null, taken_at timestamptz not null default now(), blood_pressure text not null default '', pulse int, temperature numeric(4,1), oxygen int, weight numeric(5,1), taken_by text not null default '', notes text not null default '');
+
 create function private.touch() returns trigger language plpgsql set search_path = '' as $$ begin new.updated_at := now(); return new; end $$;
 create function private.audit() returns trigger language plpgsql security definer set search_path = '' as $$
 declare o jsonb := case when tg_op = 'INSERT' then '{}' else to_jsonb(old) end; n jsonb := case when tg_op = 'DELETE' then '{}' else to_jsonb(new) end;
@@ -70,10 +82,10 @@ end $$;
 
 do $$
 declare t text;
-  care text[] := array['residents','care_plans','daily_notes','medications','med_administrations','med_disposals','incidents','appointments','resident_documents'];
+  care text[] := array['residents','care_plans','daily_notes','medications','med_administrations','med_disposals','incidents','appointments','resident_documents','vitals'];
   bill text[] := array['authorizations','invoices','payments'];
-  team text[] := array['tasks','drills','maintenance','supplies','vehicles','complaints','partners'];
-  office text[] := array['homes','beds','staff_members','shifts','documents'];
+  team text[] := array['tasks','drills','maintenance','supplies','vehicles','complaints','partners','mileage','visitors','activities'];
+  office text[] := array['homes','beds','staff_members','shifts','documents','hero_slides','faqs','team_profiles','jobs','announcements','time_off'];
   hr text[] := array['credentials','applicants','expenses'];
   rd text; wr text;
 begin
@@ -105,7 +117,8 @@ begin
     ('residents','bed_id','beds','set null'),('care_plans','resident_id','residents','restrict'),('daily_notes','resident_id','residents','restrict'),('daily_notes','staff_id','staff_members','set null'),('medications','resident_id','residents','restrict'),
     ('med_administrations','medication_id','medications','restrict'),('med_disposals','resident_id','residents','restrict'),('incidents','resident_id','residents','restrict'),('incidents','home_id','homes','restrict'),('appointments','resident_id','residents','restrict'),
     ('resident_documents','resident_id','residents','restrict'),('authorizations','resident_id','residents','restrict'),('invoices','resident_id','residents','restrict'),('payments','invoice_id','invoices','restrict'),('expenses','home_id','homes','set null'),
-    ('tasks','staff_id','staff_members','set null'),('tasks','home_id','homes','set null'),('drills','home_id','homes','restrict'),('maintenance','home_id','homes','restrict'),('supplies','home_id','homes','set null'),('vehicles','home_id','homes','set null'),('complaints','home_id','homes','set null'),('documents','home_id','homes','set null')
+    ('tasks','staff_id','staff_members','set null'),('tasks','home_id','homes','set null'),('drills','home_id','homes','restrict'),('maintenance','home_id','homes','restrict'),('supplies','home_id','homes','set null'),('vehicles','home_id','homes','set null'),('complaints','home_id','homes','set null'),('documents','home_id','homes','set null'),
+    ('activities','home_id','homes','cascade'),('time_off','staff_id','staff_members','cascade'),('mileage','staff_id','staff_members','cascade'),('mileage','vehicle_id','vehicles','set null'),('visitors','home_id','homes','restrict'),('vitals','resident_id','residents','restrict')
   ) v(t,c,ref,act) loop
     execute format('alter table public.%I add foreign key (%I) references public.%I(id) on delete %s', r.t, r.c, r.ref, r.act);
     execute format('create index %I on public.%I (%I)', r.t || '_' || r.c || '_idx', r.t, r.c);
@@ -141,6 +154,40 @@ create policy "family read" on public.invoices for select to authenticated using
 create policy "family read" on public.payments for select to authenticated using (exists (select 1 from public.invoices i where i.id = invoice_id and private.my_resident(i.resident_id)));
 create function public.my_residents() returns table (id uuid, name text, status text, home text, room text, admitted_on date) language sql stable security definer set search_path = '' as
 $$ select r.id, r.first_name || ' ' || r.last_name, r.status, h.name, b.name, r.admitted_on from public.residents r left join public.beds b on b.id = r.bed_id left join public.homes h on h.id = b.home_id where r.family_id = (select auth.uid()) $$;
+
+create function private.my_home(p uuid) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.residents r join public.beds b on b.id = r.bed_id where b.home_id = p and r.family_id = (select auth.uid())) $$;
+create policy "family read" on public.activities for select to authenticated using (share and private.my_home(home_id));
+create policy "family read" on public.announcements for select to authenticated using (audience in ('Families','Everyone') and starts_on <= current_date and (ends_on is null or ends_on >= current_date));
+
+-- Website visitors read published content only
+do $$
+declare t text;
+begin
+  foreach t in array array['hero_slides','faqs','team_profiles','jobs'] loop
+    execute format('grant select on public.%I to anon', t);
+    execute format('create policy "public read" on public.%I for select to anon, authenticated using (published)', t);
+  end loop;
+end $$;
+
+-- Families send a review, which stays hidden until an admin approves it. Staff ask for time off.
+create function public.submit_review(p_relation text, p_quote text) returns void language plpgsql security definer set search_path = '' as $$
+declare p public.profiles;
+begin
+  select * into p from public.profiles where id = (select auth.uid());
+  if p.id is null then raise exception 'Please sign in first'; end if;
+  if coalesce(length(trim(p_quote)),0) not between 20 and 1500 then raise exception 'Please write between 20 and 1500 characters'; end if;
+  if exists (select 1 from public.audit_log where actor_id = p.id and table_name = 'testimonials' and at > now() - interval '1 day') then raise exception 'You already sent a review today. Thank you.'; end if;
+  insert into public.testimonials (name, relation, quote) values (coalesce(nullif(p.full_name,''),'Family member'), left(coalesce(p_relation,''),120), trim(p_quote));
+end $$;
+create function public.request_time_off(p_kind text, p_from date, p_to date, p_reason text) returns void language plpgsql security definer set search_path = '' as $$
+declare s uuid;
+begin
+  select id into s from public.staff_members where profile_id = (select auth.uid()) and status <> 'left' limit 1;
+  if s is null or not private.is_staff() then raise exception 'Your login is not linked to the staff directory yet'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_from < current_date then raise exception 'Please check the dates'; end if;
+  insert into public.time_off (staff_id, kind, starts_on, ends_on, reason) values (s, case when p_kind in ('Vacation','Sick','Family','Unpaid') then p_kind else 'Vacation' end, p_from, p_to, left(coalesce(p_reason,''),500));
+end $$;
 
 -- Staff clock in and out of their own shifts
 create function public.clock(p_shift uuid) returns void language plpgsql security definer set search_path = '' as $$
@@ -191,6 +238,7 @@ create policy "admin update" on public.profiles for update to authenticated usin
 create trigger audit after insert or update or delete on public.care_requests for each row execute function private.audit();
 create trigger audit after insert or update or delete on public.visits for each row execute function private.audit();
 create trigger audit after insert or update or delete on public.pages for each row execute function private.audit();
+create trigger audit after insert or update or delete on public.testimonials for each row execute function private.audit();
 create trigger audit after update or delete on public.profiles for each row execute function private.audit();
 create function public.delete_customers(p_ids uuid[]) returns int language plpgsql security definer set search_path = '' as $$
 declare n int;
@@ -200,11 +248,11 @@ begin
   get diagnostics n = row_count; return n;
 end $$;
 
-revoke all on function public.set_phi(boolean), public.my_residents(), public.clock(uuid), public.delete_customers(uuid[]), public.submit_application(text,text,text,text,text), public.submit_referral(text,text,text,text,text,text) from public, anon, authenticated;
-grant execute on function public.set_phi(boolean), public.my_residents(), public.clock(uuid), public.delete_customers(uuid[]) to authenticated;
+revoke all on function public.submit_review(text,text), public.request_time_off(text,date,date,text), public.set_phi(boolean), public.my_residents(), public.clock(uuid), public.delete_customers(uuid[]), public.submit_application(text,text,text,text,text), public.submit_referral(text,text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.submit_review(text,text), public.request_time_off(text,date,date,text), public.set_phi(boolean), public.my_residents(), public.clock(uuid), public.delete_customers(uuid[]) to authenticated;
 grant execute on function public.submit_application(text,text,text,text,text), public.submit_referral(text,text,text,text,text,text) to anon, authenticated;
-revoke all on function private.phi_on(), private.my_resident(uuid), private.my_file(text), private.touch(), private.audit(), private.settle_invoice(), private.check_contact(text,text,text) from public;
-grant execute on function private.phi_on(), private.my_resident(uuid), private.my_file(text) to authenticated;
+revoke all on function private.phi_on(), private.my_resident(uuid), private.my_home(uuid), private.my_file(text), private.touch(), private.audit(), private.settle_invoice(), private.check_contact(text,text,text) from public;
+grant execute on function private.phi_on(), private.my_resident(uuid), private.my_home(uuid), private.my_file(text) to authenticated;
 
 -- Private files
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('files','files',false,10485760,array['application/pdf','image/jpeg','image/png','image/webp','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']) on conflict (id) do nothing;

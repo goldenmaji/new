@@ -1,37 +1,42 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, MapPin, Menu, Phone, Clock } from 'lucide-react';
+import { ArrowRight, Clock, Mail, MapPin, Phone, UserRound } from 'lucide-react';
 import { byKind, getCards, getSettings, type Card } from '@/lib/data';
 import { day, tel } from '@/lib/format';
+import { areaGroups, serviceGroups } from '@/lib/menu';
+import { Mega, type MenuItem } from './mega';
 import { RequestForm } from './request-form';
 
-const links = [['/', 'Home'], ['/about-us', 'About'], ['/our-services', 'Services'], ['/areas-we-serve', 'Areas'], ['/blogs', 'Blog'], ['/contact-us', 'Contact']];
+const links = [['/about-us', 'About'], ['/our-services', 'Services'], ['/areas-we-serve', 'Areas'], ['/blogs', 'Blog'], ['/contact-us', 'Contact']];
 export async function Header() {
-  const s = await getSettings();
+  const [s, services, areas, posts] = await Promise.all([getSettings(), byKind('service'), byKind('location'), byKind('post')]);
+  const items: MenuItem[] = [
+    { label: 'Home', href: '/' },
+    { label: 'Services', href: '/our-services', groups: serviceGroups(services), feature: { title: 'Not sure what fits?', text: 'Tell us about the person and we will help you choose.', href: '/contact-us', button: 'Ask our team', image: '/media/golden-care-nc4.webp' } },
+    { label: 'Areas', href: '/areas-we-serve', groups: areaGroups(areas), feature: { title: 'Current openings', text: 'See group home openings in Raleigh and Garner.', href: '/current-group-home-openings-in-raleigh-garner-nc', button: 'Check openings', image: '/media/current-group-home-openings-in-raleigh-garner-nc.webp' } },
+    { label: 'Resources', href: '/blogs', groups: [{ title: 'Guides for families', links: posts.slice(0, 6).map((p) => ({ href: '/' + p.slug, label: p.title })) }, { title: 'Get involved', links: [{ href: '/careers', label: 'Careers' }, { href: '/refer', label: 'Refer someone' }, { href: '/#questions', label: 'Common questions' }, { href: '/blogs', label: 'All guides' }] }], feature: { title: 'Family account', text: 'Follow requests, visits and messages in one place.', href: '/signup', button: 'Create account', image: '/media/golden-care-nc3.webp' } },
+    { label: 'About', href: '/about-us' }, { label: 'Contact', href: '/contact-us' }];
   return (<>
     {s.announcement && <p className="note">{s.announcement}</p>}
-    <header className="top">
-      <Link href="/" className="logo" aria-label="Golden Care NC LLC home"><Image src="/brand/logo.webp" alt="Golden Care NC LLC" width={834} height={307} priority sizes="164px" /></Link>
-      <nav className="nav" aria-label="Main">{links.map(([h, t]) => <Link key={h} href={h}>{t}</Link>)}</nav>
-      <div className="top-act">
-        <Link className="btn soft signin" href="/login" prefetch={false}>Sign in</Link>
-        <a className="btn" href={tel(s.phone)}><Phone size={18} />{s.phone.replace('+1 ', '')}</a>
-        <details className="menu"><summary aria-label="Menu"><Menu /></summary><div>{links.map(([h, t]) => <a key={h} href={h}>{t}</a>)}<a href="/login">Sign in</a></div></details>
-      </div>
-    </header></>);
+    <div className="tb"><div><a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address)}><MapPin size={15} />{s.address}</a><a href={'mailto:' + s.email}><Mail size={15} />{s.email}</a><span /><Link href="/careers">Careers</Link><Link href="/refer">Refer someone</Link></div></div>
+    <header className="hd"><div className="hd-in">
+      <Link href="/" className="logo" aria-label="Golden Care NC LLC home"><Image src="/brand/logo.webp" alt="Golden Care NC LLC" width={834} height={307} priority sizes="170px" /></Link>
+      <Mega items={items} phone={s.phone} tel={tel(s.phone)} />
+      <div className="hd-act"><Link className="in" href="/login" prefetch={false}><UserRound size={18} />Sign in</Link><a className="btn" href={tel(s.phone)}><Phone size={18} />{s.phone.replace('+1 ', '')}</a></div>
+    </div></header></>);
 }
 export async function Footer() {
   const [s, services] = [await getSettings(), await byKind('service')];
   return (<>
-    <footer className="foot">
+    <footer className="foot"><div className="foot-in">
       <div className="g">
         <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}><Image src="/brand/logo-white.webp" alt="Golden Care NC LLC" width={649} height={239} style={{ width: 170 }} /><p>Compassionate Care. Meaningful Lives. Brighter Futures.</p></div>
         <div><h2>Services</h2><ul>{services.slice(0, 7).map((x) => <li key={x.slug}><Link href={'/' + x.slug}>{x.title}</Link></li>)}<li><Link href="/our-services">All services</Link></li></ul></div>
-        <div><h2>Company</h2><ul>{links.slice(1).map(([h, t]) => <li key={h}><Link href={h}>{t}</Link></li>)}<li><Link href="/careers">Careers</Link></li><li><Link href="/refer">Refer someone</Link></li><li><Link href="/login" prefetch={false}>Family sign in</Link></li></ul></div>
+        <div><h2>Company</h2><ul>{links.map(([h, t]) => <li key={h}><Link href={h}>{t}</Link></li>)}<li><Link href="/careers">Careers</Link></li><li><Link href="/refer">Refer someone</Link></li><li><Link href="/login" prefetch={false}>Family sign in</Link></li></ul></div>
         <div><h2>Contact</h2><ContactLines s={s} /></div>
       </div>
       <div className="end"><span>© {new Date().getFullYear()} Golden Care NC LLC</span><span className="row"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-conditions">Terms &amp; Conditions</Link></span></div>
-    </footer>
+    </div></footer>
     <div className="callbar"><a className="btn soft" href={tel(s.phone)}><Phone size={18} />Call</a><Link className="btn" href="/contact-us">Request care</Link></div></>);
 }
 export function ContactLines({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
@@ -47,7 +52,7 @@ export function CardGrid({ items, date }: { items: Card[]; date?: boolean }) {
     <Link className="svc" key={p.slug} href={'/' + p.slug}>
       <span className="im">{p.image && <Image className="fill" src={p.image} alt="" fill sizes="(max-width:760px) 95vw, (max-width:1100px) 48vw, 430px" />}</span>
       {date && <time dateTime={p.published_at}>{day(p.published_at)}</time>}
-      <h3>{p.title}</h3><p>{p.excerpt}</p>
+      <h3>{p.title}</h3><p>{p.excerpt}</p><span className="more">{date ? 'Read guide' : 'Learn more'}<ArrowRight size={17} /></span>
     </Link>))}</div>;
 }
 export async function Ask({ title = 'Tell us who needs care' }: { title?: string }) {
