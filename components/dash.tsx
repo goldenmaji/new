@@ -1,32 +1,26 @@
-import Image from 'next/image';
 import { FastLink as Link } from '@/components/dash-client';
-import { Bell, LogOut, Search } from 'lucide-react';
-import { signOut } from '@/app/actions';
-import { NAME } from '@/lib/config';
+import { Search } from 'lucide-react';
 import { day, nice } from '@/lib/format';
+import type { Area, Link as NavLink } from '@/lib/nav';
 import type { Profile } from '@/lib/types';
-import { Side, SideNav, ThemeButton, type Item } from './dash-client';
+import { Frame } from './frame';
 
-export function Shell({ items, promo, children }: { items: Item[]; promo: React.ReactNode; children: React.ReactNode }) {
+export function Shell({ p, unread, pinned, areas = [], quick, children }: { p: Profile; unread: number; pinned: NavLink[]; areas?: Area[]; quick?: NavLink[]; children: React.ReactNode }) {
+  const staff = p.role !== 'customer';
   return (<div className="dash" suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.theme==='dark')document.currentScript.parentElement.classList.add('dark')}catch(e){}" }} />
-    <Side><Link href="/" className="logo"><Image src="/brand/logo.webp" alt={NAME + ' website'} width={834} height={307} priority /></Link><SideNav items={items} />
-      <form action={signOut}><button className="i"><LogOut size={19} />Sign out</button></form><div className="promo">{promo}</div></Side>
-    <main>{children}</main></div>);
+    <Frame pinned={pinned} areas={areas} quick={quick} unread={unread} staff={staff} home={staff ? '/admin' : '/portal'} user={{ name: p.full_name || p.email.split('@')[0], role: nice(p.role), profile: staff ? '/admin/settings#profile' : '/portal/profile' }}>{children}</Frame></div>);
 }
-export function Top({ title, sub, p, alerts = 0, search }: { title: string; sub?: string; p: Profile; alerts?: number; search?: { action: string; q?: string; label: string } }) {
-  const base = p.role === 'customer' ? '/portal' : '/admin';
-  const name = p.full_name || p.email.split('@')[0];
-  return (<header className="dt"><div><h1>{title}</h1><p>{sub || day(new Date())}</p></div>
-    {search && <form className="search" action={search.action}><Search size={18} /><input name="q" defaultValue={search.q} placeholder={search.label} aria-label={search.label} /></form>}
-    <ThemeButton /><Link className="rb" href={base + '/messages'} aria-label={alerts ? `${alerts} unread messages` : 'Messages'}><Bell size={20} />{alerts > 0 && <i />}</Link>
-    <Link className="pill" href={base === '/admin' ? '/admin/settings#profile' : '/portal/profile'}><span className="av">{name[0].toUpperCase()}</span><span>{name}<small>{nice(p.role)}</small></span></Link></header>);
+export function Top({ title, sub, search, children, lead }: { title: string; sub?: React.ReactNode; p?: Profile; alerts?: number; search?: { action: string; q?: string; label: string }; children?: React.ReactNode; lead?: React.ReactNode }) {
+  return (<header className="dt">{lead}<div className="dt-t"><h1>{title}</h1><p>{sub || day(new Date())}</p></div>
+    {search && <form className="search" action={search.action}><Search size={18} /><input name="q" defaultValue={search.q} placeholder={search.label} aria-label={search.label} /></form>}{children}</header>);
 }
+export const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
 const tone: Record<string, string> = { declined: 'x', new: 'w', requested: 'w', assessment: 'w', closed: 'x', cancelled: 'x', completed: 'x', missed: 'r', open: 'w', draft: 'x', void: 'x', waitlist: 'w', discharged: 'x', 'on leave': 'w', 'on hold': 'w', 'to do': 'w', doing: 'w', 'part paid': 'w', sent: 'w', 'not selected': 'x', left: 'x', stopped: 'x', replaced: 'x', denied: 'r', ended: 'x', inactive: 'x', retired: 'x', 'in repair': 'w', 'under review': 'w', 'out of use': 'x', 'looking into it': 'w' };
 export const Tag = ({ s }: { s: string }) => <span className={'tag ' + (tone[s] || '')}>{nice(s)}</span>;
 export const Empty = ({ children }: { children: React.ReactNode }) => <div className="empty">{children}</div>;
-export function Kpi({ icon, c = '', tag, label, value, href }: { icon: React.ReactNode; c?: string; tag?: string; label: string; value: React.ReactNode; href: string }) {
-  return <Link className="kpi" href={href}><div className="row"><span className={'ico ' + c}>{icon}</span>{tag && <span className="tag">{tag}</span>}</div><span className="l">{label}</span><b>{value}</b></Link>;
+export function Kpi({ icon, c = '', tag, label, value, href, trend }: { icon: React.ReactNode; c?: string; tag?: string; label: string; value: React.ReactNode; href: string; trend?: number }) {
+  return <Link className="kpi" href={href}><span className={'ico ' + c}>{icon}</span><span className="l">{label}</span><b>{value}</b>{trend !== undefined ? <small>{trend === 0 ? 'Same as the period before' : `${Math.abs(trend)} ${trend > 0 ? 'more' : 'fewer'} than the period before`}</small> : tag && <small>{tag}</small>}</Link>;
 }
 /* One series, so no legend: the panel title names it. Hover shows exact values. */
 export function Bars({ data }: { data: { label: string; full: string; n: number }[] }) {

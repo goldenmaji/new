@@ -1,18 +1,9 @@
 import type { Metadata } from 'next';
-import { FastLink as Link } from '@/components/dash-client';
 import { Shell } from '@/components/dash';
-import type { Item } from '@/components/dash-client';
-import { modules } from '@/lib/modules';
-import { boot, can, need } from '@/lib/server';
+import { adminNav, QUICK } from '@/lib/nav';
+import { boot, need } from '@/lib/server';
 export const metadata: Metadata = { title: 'Admin', robots: { index: false } };
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const p = await need('staff'), n = (await boot())!.counts;
-  const group = (g: string): Item[] => modules.filter((x) => x.group === g && can(p, x.read)).map((x) => ({ href: '/admin/m/' + x.key, label: x.title, icon: x.key as Item['icon'], n: n[x.key], group: g }));
-  const items: Item[] = [{ href: '/admin', label: 'Dashboard', icon: 'grid' }, { href: '/admin/my-shifts', label: 'My shifts', icon: 'clock' }, { href: '/admin/schedule', label: 'Week schedule', icon: 'week' },
-    ...group('Families'), { href: '/admin/messages', label: 'Messages', icon: 'msg', n: n.messages, group: 'Families' }, ...group('Resident care'), ...group('Homes and team'), ...group('Daily operations'), ...group('Billing')];
-  const g = 'Website and settings';
-  if (can(p, 'admin')) items.push(...group(g), { href: '/admin/reports', label: 'Reports', icon: 'chart', group: g }, { href: '/admin/pages', label: 'Pages and blog', icon: 'file', group: g }, { href: '/admin/testimonials', label: 'Testimonials', icon: 'quote', group: g }, { href: '/admin/activity', label: 'Activity log', icon: 'log', group: g });
-  if (can(p, 'super_admin')) items.push({ href: '/admin/team', label: 'Team access', icon: 'shield', group: g }, { href: '/admin/privacy', label: 'Resident privacy', icon: 'lock', group: g });
-  items.push({ href: '/admin/settings', label: 'Settings', icon: 'gear', group: g });
-  return <Shell items={items} promo={<><span>{n.requests ? `${n.requests} new care ${n.requests === 1 ? 'request needs' : 'requests need'} a reply.` : 'All care requests have been answered.'}</span><Link className="btn white small" href="/admin/m/requests">Open requests</Link></>}>{children}</Shell>;
+  const p = await need('staff'), b = (await boot())!, nav = adminNav(p.role, b.counts, b.phi), all = [...nav.pinned, ...nav.areas.flatMap((a) => a.items)];
+  return <Shell p={p} unread={b.counts.messages} pinned={nav.pinned} areas={nav.areas} quick={QUICK.map((k) => all.find((x) => x.href === '/admin/m/' + k && x.add)).filter((x) => !!x)}>{children}</Shell>;
 }
