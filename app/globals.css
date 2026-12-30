@@ -262,3 +262,4 @@ small{font-size:.95rem}
 #request{scroll-margin-top:110px}.pub{padding-bottom:0!important}.ft-in{padding-bottom:96px}
 @media(max-width:760px){.fab{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:20px}.fab a{flex:1;justify-content:center;padding:0 8px;min-height:50px;border-radius:14px}.fab-c b{display:none}}
 .fab button{flex:none}@media(max-width:380px){.fab a svg{display:none}.fab a{min-width:0;font-size:.95rem}.fab-c{flex:.7!important}}
+@media(min-width:761px){.fab{display:none}.ft-in{padding-bottom:28px}}
