@@ -263,3 +263,7 @@ small{font-size:.95rem}
 @media(max-width:760px){.fab{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:20px}.fab a{flex:1;justify-content:center;padding:0 8px;min-height:50px;border-radius:14px}.fab-c b{display:none}}
 .fab button{flex:none}@media(max-width:380px){.fab a svg{display:none}.fab a{min-width:0;font-size:.95rem}.fab-c{flex:.7!important}}
 @media(min-width:761px){.fab{display:none}.ft-in{padding-bottom:28px}}
+/* Sign in stays in the header on phones and tablets */
+@media(max-width:1180px){.hd-act .in{display:flex;min-height:46px;padding:0 15px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #cfdacf;color:var(--green);white-space:nowrap}}
+@media(max-width:760px){.hd-in{gap:10px}}
+@media(max-width:350px){.hd .logo img{width:118px}.hd-act .in{padding:0 11px}}
