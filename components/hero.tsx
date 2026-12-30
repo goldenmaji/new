@@ -16,7 +16,8 @@ export function Hero({ slides, phone, tel, children }: { slides: Slide[]; phone:
     onTouchStart={(e) => { x0.current = [e.touches[0].clientX, e.touches[0].clientY]; }} onTouchEnd={(e) => { if (!x0.current) return; const dx = e.changedTouches[0].clientX - x0.current[0], dy = e.changedTouches[0].clientY - x0.current[1]; x0.current = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? cur + 1 : cur - 1); }}>
     <div className="hs-w"><div className="hs-t" style={{ transform: `translate3d(${-i * 100}%,0,0)`, transition: jump ? 'none' : undefined }}>
       {all.map((s, k) => { const T = k === 0 ? 'h1' : 'h2'; return (<div key={k} className={'hs-s' + (k === i || (i === n && k === 0) ? ' on' : '')} role="group" aria-roledescription="slide" aria-label={`${(k % n) + 1} of ${n}`} inert={k !== i}>
-        {s.image && <div className="hs-i"><Image src={s.image} alt={k === n ? '' : s.alt} fill priority={k === 0} loading={k === 0 ? undefined : 'eager'} fetchPriority={k === 0 ? 'high' : 'low'} sizes="(max-width:760px) 100vw, 64vw" /></div>}
+        {s.image && <div className="hs-b" aria-hidden="true"><Image src={s.image} alt="" fill sizes="20vw" loading="eager" /></div>}
+        {s.image && <div className="hs-i"><Image src={s.image} alt={k === n ? '' : s.alt} fill priority={k === 0} loading={k === 0 ? undefined : 'eager'} fetchPriority={k === 0 ? 'high' : 'low'} sizes="100vw" /></div>}
         <div className="hs-c"><div><T>{s.title}</T><p>{s.text}</p><div className="row"><Link className="btn white" href={s.link}>{s.button}<ArrowRight size={18} className="go" /></Link><a className="btn line" href={tel}><Phone size={17} />{phone}</a></div></div></div></div>); })}
     </div>
     {many && <><button type="button" className="hs-a l" aria-label="Previous slide" onClick={() => go(cur - 1)}><ArrowLeft /></button><button type="button" className="hs-a r" aria-label="Next slide" onClick={() => go(cur + 1)}><ArrowRight /></button>
