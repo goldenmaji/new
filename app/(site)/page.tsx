@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Check, HeartHandshake, House, Pill, Users } from 'lucide-react';
 import { Finder } from '@/components/finder';
 import { Hero } from '@/components/hero';
+import { QuickForm } from '@/components/quick-form';
 import { Ask, CardGrid } from '@/components/site';
 import { byKind, getFaqs, getQuotes, getSettings, getSlides } from '@/lib/data';
 import { place, tel } from '@/lib/format';
@@ -17,7 +18,7 @@ export default async function Home() {
     { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-    <Hero slides={slides} phone={s.phone.replace('+1 ', '')} tel={tel(s.phone)} />
+    <Hero slides={slides} phone={s.phone.replace('+1 ', '')} tel={tel(s.phone)}><QuickForm services={services.map((x) => x.title)} /></Hero>
     <Finder services={services.map(({ slug, title }) => ({ slug, title }))} areas={areas.map((a) => ({ slug: a.slug, place: place(a.slug) })).filter((a) => a.place && !a.place.includes('&'))} />
     <div className="facts">{facts.map(([I, c, t, d]) => <div className="fact" key={t}><span className={'ico ' + c}><I size={22} /></span><h2>{t}</h2><p>{d}</p></div>)}</div>
 

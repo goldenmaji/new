@@ -4,6 +4,7 @@ import { ArrowRight, Clock, Mail, MapPin, Phone, UserRound } from 'lucide-react'
 import { byKind, getCards, getSettings, type Card } from '@/lib/data';
 import { day, tel } from '@/lib/format';
 import { areaGroups, serviceGroups } from '@/lib/menu';
+import { Fab } from './fab';
 import { Mega, type MenuItem } from './mega';
 import { RequestForm } from './request-form';
 
@@ -37,6 +38,7 @@ export async function Footer() {
       </div>
       <div className="end"><span>© {new Date().getFullYear()} Golden Care NC LLC</span><span className="row"><Link href="/privacy-policy">Privacy Policy</Link><Link href="/terms-conditions">Terms &amp; Conditions</Link></span></div>
     </div></footer>
+    <Fab tel={tel(s.phone)} phone={s.phone.replace('+1 ', '')} />
     <div className="callbar"><a className="btn soft" href={tel(s.phone)}><Phone size={18} />Call</a><Link className="btn" href="/contact-us">Request care</Link></div></>);
 }
 export function ContactLines({ s }: { s: Awaited<ReturnType<typeof getSettings>> }) {
