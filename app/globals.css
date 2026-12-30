@@ -291,3 +291,6 @@ small{font-size:.95rem}
 @media print{.sx,.bx{display:none!important}.fr{display:block}}
 .bx .ib i{font-family:inherit;font-style:normal}@media(max-width:760px){.p.list .t td,.p.list .t th{white-space:nowrap}.dash .kpi{grid-template-columns:1fr;row-gap:4px}.dash .kpi .ico{grid-row:auto;width:42px;height:42px}.dash .kpi b{white-space:nowrap}}
 .dash .cols>*,.dash .p,.dash .p form>*{min-width:0}.dash .p .two{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}.dash .p input,.dash .p select,.dash .p textarea{max-width:100%;min-width:0}
+
+/* Hero: fixed photo window, only the photos slide inside it */
+.hs-i,.hs-b{overflow:hidden}.hs-t{height:100%}.hs-t>div{flex:0 0 100%;min-width:0;position:relative;overflow:hidden}.hs-t img{object-fit:cover}@media(min-width:1101px){.hs-b .hs-t img{transform:scale(1.06)}}
