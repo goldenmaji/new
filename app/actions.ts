@@ -95,7 +95,7 @@ export async function savePage(_: State, f: FormData): Promise<State> {
   const isNew = s(f, 'new') === '1';
   const slug = (s(f, 'slug', 120) || s(f, 'title', 120)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!slug || !s(f, 'title')) return { error: 'Please add a title.' };
-  if (/^(admin|portal|login|signup|auth|blogs|our-services|contact-us|areas-we-serve|forgot-password|reset-password|media|brand|careers|refer|file|signed-out)$/.test(slug)) return { error: 'That address is used by the site. Choose another.' };
+  if (/^(admin|portal|login|signup|auth|blogs|our-services|contact-us|areas-we-serve|locations|forgot-password|reset-password|media|brand|careers|refer|file|signed-out)$/.test(slug)) return { error: 'That address is used by the site. Choose another.' };
   let image = s(f, 'image', 400) || null;
   if (image && !/^(\/|https:\/\/obscyprtnbvlzmafedjt\.supabase\.co\/)/.test(image)) return { error: 'Please upload the photo instead of linking to another site.' };
   const file = f.get('file');

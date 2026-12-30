@@ -8,6 +8,7 @@ const config: NextConfig = {
     return [
       { source: '/our-team', destination: '/about-us', permanent: true },
       { source: '/assisted-family-living-services', destination: '/assisted-living-services', permanent: true },
+      { source: '/areas-we-serve', destination: '/locations', permanent: true },
       { source: '/home', destination: '/', permanent: true },
     ];
   },

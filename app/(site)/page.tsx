@@ -7,6 +7,8 @@ import { Hero } from '@/components/hero';
 import { QuickForm } from '@/components/quick-form';
 import { Ask, CardGrid } from '@/components/site';
 import { byKind, getFaqs, getQuotes, getSettings, getSlides } from '@/lib/data';
+import { GEO, MAP_LINK } from '@/lib/office';
+import { places } from '@/lib/places';
 import { place, tel } from '@/lib/format';
 import { NAME, SITE } from '@/lib/config';
 export const metadata: Metadata = { title: { absolute: 'Group Home Services in North Carolina | Golden Care NC' }, description: 'Golden Care NC LLC provides group home services in North Carolina for people with disabilities and mental health support needs, with 24-hour supervision.', alternates: { canonical: '/' } };
@@ -14,7 +16,7 @@ const facts = [[House, '', '24-hour supervision', 'Someone is here day and night
 export default async function Home() {
   const [s, services, areas, posts, quotes, slides, FAQ] = await Promise.all([getSettings(), byKind('service'), byKind('location'), byKind('post'), getQuotes(), getSlides(), getFaqs()]);
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'LocalBusiness', '@id': SITE + '/#business', name: NAME, url: SITE, logo: SITE + '/brand/icon.png', image: SITE + '/media/group-home-services-in-north-carolina.webp', telephone: s.phone, email: s.email, address: { '@type': 'PostalAddress', streetAddress: '837 Oakwater Drive', addressLocality: 'Garner', addressRegion: 'NC', postalCode: '27529', addressCountry: 'US' }, areaServed: 'North Carolina' },
+    { '@type': 'LocalBusiness', '@id': SITE + '/#business', name: NAME, url: SITE, logo: SITE + '/brand/icon.png', image: SITE + '/media/group-home-services-in-north-carolina.webp', telephone: s.phone, email: s.email, address: { '@type': 'PostalAddress', streetAddress: '837 Oakwater Drive', addressLocality: 'Garner', addressRegion: 'NC', postalCode: '27529', addressCountry: 'US' }, areaServed: 'North Carolina', geo: { '@type': 'GeoCoordinates', latitude: GEO.lat, longitude: GEO.lng }, hasMap: MAP_LINK },
     { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
@@ -39,8 +41,8 @@ export default async function Home() {
 
     {quotes.length > 0 && <section className="s"><div className="head"><h2>What families say</h2></div><div className="quotes">{quotes.map((q) => <figure key={q.id}><blockquote>{q.quote}</blockquote><figcaption><b>{q.name}</b>{q.relation}</figcaption></figure>)}</div></section>}
 
-    <section className="s"><div className="head"><h2>Where we serve</h2><Link className="btn soft" href="/areas-we-serve">All areas and services</Link></div>
-      <div className="areas">{areas.filter((a) => a.slug.startsWith('group-home-services-in')).map((a) => <Link key={a.slug} href={'/' + a.slug}>{place(a.slug)}</Link>)}</div></section>
+    <section className="s"><div className="head"><h2>Where we serve</h2><Link className="btn soft" href="/locations">All locations</Link></div>
+      <div className="areas">{places(areas).map((a) => <Link key={a.slug} href={'/locations/' + a.slug}>{a.name}</Link>)}</div></section>
 
     <section className="s faq" id="questions"><div><h2 className="big">Questions families ask</h2><p className="muted" style={{ margin: "16px 0 22px" }}>If yours is not here, call us. We are glad to talk it through.</p><Link className="btn soft" href="/contact-us">Ask a question</Link></div><div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <section className="s"><div className="head"><h2>Guides for families</h2><Link className="btn soft" href="/blogs">Read the blog</Link></div><CardGrid items={posts.slice(0, 3)} date /></section>
