@@ -15,13 +15,19 @@ export const sb = cache(async () => {
     },
   });
 });
-export const me = cache(async (): Promise<Profile | null> => {
+type Boot = { profile: Profile; phi: boolean; counts: Record<string, number> };
+/* Who is signed in, plus the sidebar numbers, in one trip. The database works out the person from the signed token. */
+export const boot = cache(async (): Promise<Boot | null> => {
   const c = await sb();
-  const { data: { user } } = await c.auth.getUser();
-  if (!user) return null;
-  const { data } = await c.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  return data as Profile | null;
+  const { data } = await c.auth.getClaims();
+  if (!data?.claims) return null;
+  const r = await c.rpc('dash_boot');
+  if (r.error) throw new Error(r.error.message);
+  return r.data as Boot | null;
 });
+/* The signed-in person's id, read from the verified token without a trip */
+export const uid = cache(async (): Promise<string> => { const { data } = await (await sb()).auth.getClaims(); if (!data?.claims) redirect('/login'); return data.claims.sub; });
+export const me = async (): Promise<Profile | null> => (await boot())?.profile ?? null;
 const rank: Record<Role, number> = { customer: 0, staff: 1, admin: 2, super_admin: 3 };
 export const can = (p: Profile | null, r: Role) => !!p && rank[p.role] >= rank[r];
 export async function need(r: Role = 'customer'): Promise<Profile> {

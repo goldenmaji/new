@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { FastLink as Link } from '@/components/dash-client';
 import { Tag } from './dash';
 import { REFS, type Mod } from '@/lib/modules';
 import { nameOf, show, todayNC, type Row } from '@/lib/records';

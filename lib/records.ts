@@ -1,20 +1,21 @@
 import 'server-only';
+import { cache } from 'react';
 import { TZ } from './config';
 import { day, when } from './format';
-import { can, sb } from './server';
+import { boot, can, sb } from './server';
 import { MODS, REFS, type Field, type Mod } from './modules';
 import type { Profile } from './types';
 export type Row = Record<string, unknown> & { id: string };
 export type Query = { q?: string; status?: string; sort?: string; dir?: string; page?: string; by?: string };
 export const SIZE = 25;
 export function modFor(key: string, p: Profile): Mod | null { const m = MODS[key]; return m && can(p, m.read) ? m : null; }
-export async function phiOn(): Promise<boolean> { const { data } = await (await sb()).from('compliance').select('phi_enabled').maybeSingle(); return !!data?.phi_enabled; }
-export async function options(ref: string): Promise<[string, string][]> {
+export const phiOn = async (): Promise<boolean> => !!(await boot())?.phi;
+export const options = cache(async (ref: string): Promise<[string, string][]> => {
   const r = REFS[ref]; let x = (await sb()).from(r.table).select(r.cols).limit(1000);
   if (r.eq) x = x.eq(...r.eq); if (r.neq) x = x.neq(...r.neq);
   const { data } = await x;
   return ((data || []) as unknown as Record<string, string>[]).map((d) => [d.id, r.label(d)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
-}
+});
 export async function refMaps(fields: Field[]) {
   const keys = [...new Set(fields.filter((f) => f.t === 'ref').map((f) => f.ref!))];
   return Object.fromEntries(await Promise.all(keys.map(async (k) => [k, new Map(await options(k))] as const)));

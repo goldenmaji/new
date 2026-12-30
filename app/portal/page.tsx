@@ -1,16 +1,16 @@
-import Link from 'next/link';
+import { FastLink as Link } from '@/components/dash-client';
 import { CalendarDays, Inbox, MessageSquare, UserRound } from 'lucide-react';
 import { Empty, Kpi, Tag, Top } from '@/components/dash';
 import { Notices } from '@/components/notices';
 import { day, when } from '@/lib/format';
-import { need, sb } from '@/lib/server';
+import { need, sb, uid } from '@/lib/server';
 import type { Msg, Req, Visit } from '@/lib/types';
 export default async function Page() {
-  const p = await need(); const c = await sb();
-  const [r, v, m] = await Promise.all([
-    c.from('care_requests').select('*').eq('user_id', p.id).order('created_at', { ascending: false }),
-    c.from('visits').select('*').eq('customer_id', p.id).gt('starts_at', new Date().toISOString()).neq('status', 'cancelled').order('starts_at'),
-    c.from('messages').select('*').eq('customer_id', p.id).order('created_at', { ascending: false }).limit(30)]);
+  const id = await uid(), c = await sb();
+  const [p, r, v, m] = await Promise.all([need(),
+    c.from('care_requests').select('*').eq('user_id', id).order('created_at', { ascending: false }),
+    c.from('visits').select('*').eq('customer_id', id).gt('starts_at', new Date().toISOString()).neq('status', 'cancelled').order('starts_at'),
+    c.from('messages').select('*').eq('customer_id', id).order('created_at', { ascending: false }).limit(30)]);
   const reqs = (r.data || []) as Req[], visits = (v.data || []) as Visit[], msgs = (m.data || []) as Msg[];
   const unread = msgs.filter((x) => x.from_staff && !x.read_at).length, open = reqs.filter((x) => !['closed', 'cancelled'].includes(x.status));
   return <><Top title="Overview" p={p} alerts={unread} />

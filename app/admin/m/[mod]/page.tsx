@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { FastLink as Link } from '@/components/dash-client';
 import { notFound } from 'next/navigation';
 import { bulk } from '@/app/record-actions';
 import { Bulk } from '@/components/bulk';
@@ -6,13 +6,15 @@ import { Empty, Top } from '@/components/dash';
 import { Locked } from '@/components/locked';
 import { RecordTable } from '@/components/record-table';
 import { nice } from '@/lib/format';
-import { bulkStatuses, statusOf } from '@/lib/modules';
+import { bulkStatuses, MODS, statusOf } from '@/lib/modules';
 import { find, modFor, phiOn, refMaps, SIZE, type Query } from '@/lib/records';
 import { can, need } from '@/lib/server';
 export default async function Page({ params, searchParams }: { params: Promise<{ mod: string }>; searchParams: Promise<Query & { done?: string }> }) {
-  const p = await need('staff'), m = modFor((await params).mod, p), s = await searchParams;
+  const raw = MODS[(await params).mod], s = await searchParams;
+  if (!raw) notFound();
+  const [p, found, maps, open] = await Promise.all([need('staff'), find(raw, s), refMaps(raw.fields.filter((f) => f.list || f.k === s.by?.split(':')[0])), phiOn()]);
+  const m = modFor(raw.key, p), on = !raw.phi || open, { rows, count, page, sort, asc, error } = found;
   if (!m) notFound();
-  const [{ rows, count, page, sort, asc, error }, maps, on] = await Promise.all([find(m, s), refMaps(m.fields.filter((f) => f.list || f.k === s.by?.split(':')[0])), m.phi ? phiOn() : true]);
   const write = can(p, m.write) && on, base = `/admin/m/${m.key}`, url = (o: Record<string, string | undefined>) => { const q = new URLSearchParams(); for (const [k, v] of Object.entries({ q: s.q, status: s.status, by: s.by, sort: s.sort, dir: s.dir, ...o })) if (v) q.set(k, v); return base + (q.size ? '?' + q : ''); };
   const sts = statusOf(m)?.o, by = s.by?.split(':'), bf = by && m.fields.find((f) => f.k === by[0] && f.t === 'ref'), pages = Math.max(1, Math.ceil(count / SIZE));
   return <><Top title={m.title} sub={`${count} ${count === 1 ? 'record' : 'records'}`} p={p} search={{ action: base, q: s.q, label: 'Search ' + m.title.toLowerCase() }} />

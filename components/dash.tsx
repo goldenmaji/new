@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { FastLink as Link } from '@/components/dash-client';
 import { Bell, LogOut, Search } from 'lucide-react';
 import { signOut } from '@/app/actions';
 import { NAME } from '@/lib/config';

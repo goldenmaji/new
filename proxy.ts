@@ -14,8 +14,9 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await c.auth.getUser();
-  if (!user && /^\/(admin|portal)/.test(req.nextUrl.pathname)) {
+  /* Checks the sign-in token's signature here, without calling Supabase */
+  const { data } = await c.auth.getClaims();
+  if (!data?.claims && /^\/(admin|portal)/.test(req.nextUrl.pathname)) {
     const u = new URL('/login', req.url);
     u.searchParams.set('next', req.nextUrl.pathname);
     return NextResponse.redirect(u);

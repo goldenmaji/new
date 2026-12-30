@@ -36,7 +36,7 @@ export const getQuotes = cache(async (): Promise<Quote[]> => {
 export type Slide = { title: string; text: string; image: string | null; alt: string; button: string; link: string };
 export const getSlides = cache(async (): Promise<Slide[]> => {
   const { data } = await db.from('hero_slides').select('title,text,image,alt,button,link').eq('published', true).order('sort').limit(8);
-  return data?.length ? (data as Slide[]) : SLIDES;
+  return data?.length ? (data as Slide[]).map((x, i) => (x.image ? x : { ...x, image: SLIDES[i % SLIDES.length].image })) : SLIDES;
 });
 export const getFaqs = cache(async (): Promise<[string, string][]> => {
   const { data } = await db.from('faqs').select('question,answer').eq('published', true).order('sort').limit(30);

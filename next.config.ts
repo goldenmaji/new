@@ -3,7 +3,7 @@ const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   images: { formats: ['image/webp'], remotePatterns: [{ protocol: 'https', hostname: 'obscyprtnbvlzmafedjt.supabase.co', pathname: '/storage/v1/object/public/**' }] },
-  experimental: { serverActions: { bodySizeLimit: '6mb' } },
+  experimental: { staleTimes: { dynamic: 30, static: 180 }, serverActions: { bodySizeLimit: '6mb' } },
   async redirects() {
     return [
       { source: '/our-team', destination: '/about-us', permanent: true },
