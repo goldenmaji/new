@@ -22,7 +22,7 @@ export default async function Home() {
         <p>A safe, structured home for people with intellectual and developmental disabilities, mental health support needs and daily living challenges.</p>
         <div className="row"><Link className="btn white" href="#request">Schedule a care assessment</Link><a className="btn line" href={tel(s.phone)}>Call {s.phone.replace('+1 ', '')}</a></div>
       </div>
-      <div className="hero-i"><Image src="/media/golden-care-nc.webp" alt="Two women smiling and hugging in a bright activity room" fill priority sizes="(max-width:760px) 95vw, 620px" /></div>
+      <div className="hero-i"><Image src="/media/golden-care-nc.webp" alt="Two women smiling and hugging in a bright activity room" fill priority sizes="(max-width:760px) 95vw, 800px" /></div>
     </section>
     <div className="facts">{facts.map(([I, c, t, d]) => <div className="fact" key={t}><span className={'ico ' + c}><I size={22} /></span><h2>{t}</h2><p>{d}</p></div>)}</div>
 
